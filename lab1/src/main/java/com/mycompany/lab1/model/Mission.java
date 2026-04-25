@@ -4,8 +4,12 @@
  */
 package com.mycompany.lab1.model;
 
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  *
@@ -20,7 +24,8 @@ public class Mission {
     private List<Sorcerer> sorcerers;
     private List<Technique> techniques;
     private String outcome;
-
+    private Map<String, Object> otherDate = new HashMap<>();
+    
     public Mission() {
         this.sorcerers = new ArrayList<>();
         this.techniques = new ArrayList<>();
@@ -89,6 +94,15 @@ public class Mission {
     public void setOutcome(String outcome) {
         this.outcome = outcome;
     }
+    
+    @JsonAnyGetter
+    public Map<String, Object> getExtraFields() {
+        return otherDate;
+    }
 
+    @JsonAnySetter
+    public void addField(String name, Object value) {
+        this.otherDate.put(name, value);
+    }
     
 }
