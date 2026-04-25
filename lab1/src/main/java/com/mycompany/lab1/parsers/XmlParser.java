@@ -4,20 +4,26 @@
  */
 package com.mycompany.lab1.parsers;
 
+import com.fasterxml.jackson.dataformat.xml.XmlMapper;
 import com.mycompany.lab1.model.Mission;
 import java.io.File;
 import java.io.IOException;
-import tools.jackson.dataformat.xml.XmlMapper;
 
 
 /**
  *
  * @author admin
  */
-public class XmlParser extends MissionParser {
+public class XmlParser implements MissionParser {
+    private final XmlMapper mapper = new XmlMapper();
+    
     @Override
     public Mission parse(File file) throws IOException {
-        XmlMapper mapper = new XmlMapper();
         return mapper.readValue(file, Mission.class);
+    }
+    
+    @Override
+    public boolean supports(File file) {
+        return file.getName().toLowerCase().endsWith(".xml");
     }
 }

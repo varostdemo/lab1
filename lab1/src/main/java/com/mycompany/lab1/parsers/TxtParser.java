@@ -12,113 +12,93 @@ import java.util.*;
  *
  * @author admin
  */
-public class TxtParser extends MissionParser {
-
+public class TxtParser implements MissionParser {
+    
     @Override
     public Mission parse(File file) throws IOException {
-        Map<String, String> kv = new LinkedHashMap<>();
+        Mission mission = new Mission();
+        String currentSection = "";
         try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 line = line.trim();
-                if (line.isEmpty()) continue;
-                int colon = line.indexOf(':');
-                if (colon > 0) {
-                    String key = line.substring(0, colon).trim();
-                    String value = line.substring(colon + 1).trim();
-                    kv.put(key, value);
+                if (line.isEmpty()){
+                    continue;
+                }
+                if (line.startsWith("[") && line.endsWith("]")) {
+                    currentSection = line.substring(1, line.length() - 1);
+                    continue;
+                }
+                int separator = line.indexOf('=');
+                if (separator == -1){
+                    continue;
+                }
+                String key = line.substring(0, separator).trim();
+                String value = line.substring(separator + 1).trim();
+                switch (currentSection) {
+                    case "MISSION":
+                        mapMission(mission, key, value);
+                        break;
+                    case "CURSE":
+                        if (mission.getCurse() == null) {
+                            Curse curse = new Curse();
+                            mission.setCurse(curse);
+                        }
+                        mapCurse(mission.getCurse(), key, value);
+                        break;
+                    default:
+                        mapExtra(mission, currentSection, key, value);
+                        break;
                 }
             }
         }
-
-        Mission mission = new Mission();
-
-        mission.setMissionId(kv.get("missionId"));
-        mission.setDate(kv.get("date"));
-        mission.setLocation(kv.get("location"));
-        mission.setDamageCost(parseInt(kv.get("damageCost"), 0));
-
-        String outcomeStr = kv.get("outcome");
-        if (outcomeStr != null) {
-            mission.setOutcome(new String(outcomeStr));
-        }
-
-        String curseName = kv.get("curse.name");
-        String curseThreat = kv.get("curse.threatLevel");
-        if (curseName != null || curseThreat != null) {
-            Curse curse = new Curse();
-            curse.setName(curseName);
-            curse.setThreatLevel(curseThreat);
-            mission.setCurse(curse);
-        }
-
-        Map<Integer, Sorcerer> sorcererMap = new TreeMap<>();
-        for (String key : kv.keySet()) {
-            if (key.startsWith("sorcerer[") && key.endsWith("].name")) {
-                int idx = extractIndex(key);
-                if (idx >= 0) {
-                    Sorcerer s = sorcererMap.computeIfAbsent(idx, k -> new Sorcerer());
-                    s.setName(kv.get(key));
-                }
-            } else if (key.startsWith("sorcerer[") && key.endsWith("].rank")) {
-                int idx = extractIndex(key);
-                if (idx >= 0) {
-                    Sorcerer s = sorcererMap.computeIfAbsent(idx, k -> new Sorcerer());
-                    s.setRank(kv.get(key));
-                }
-            }
-        }
-        mission.setSorcerers(new ArrayList<>(sorcererMap.values()));
-
-        Map<Integer, Technique> techniqueMap = new TreeMap<>();
-        for (String key : kv.keySet()) {
-            if (key.startsWith("technique[") && key.endsWith("].name")) {
-                int idx = extractIndex(key);
-                if (idx >= 0) {
-                    Technique t = techniqueMap.computeIfAbsent(idx, k -> new Technique());
-                    t.setName(kv.get(key));
-                }
-            } else if (key.startsWith("technique[") && key.endsWith("].type")) {
-                int idx = extractIndex(key);
-                if (idx >= 0) {
-                    Technique t = techniqueMap.computeIfAbsent(idx, k -> new Technique());
-                    t.setType(kv.get(key));
-                }
-            } else if (key.startsWith("technique[") && key.endsWith("].owner")) {
-                int idx = extractIndex(key);
-                if (idx >= 0) {
-                    Technique t = techniqueMap.computeIfAbsent(idx, k -> new Technique());
-                    t.setOwner(kv.get(key));
-                }
-            } else if (key.startsWith("technique[") && key.endsWith("].damage")) {
-                int idx = extractIndex(key);
-                if (idx >= 0) {
-                    Technique t = techniqueMap.computeIfAbsent(idx, k -> new Technique());
-                    t.setDamage(parseInt(kv.get(key), 0));
-                }
-            }
-        }
-        mission.setTechniques(new ArrayList<>(techniqueMap.values()));
-
         return mission;
     }
 
-    private int extractIndex(String key) {
-        int start = key.indexOf('[');
-        int end = key.indexOf(']', start);
-        if (start >= 0 && end > start) {
-            try {
-                return Integer.parseInt(key.substring(start + 1, end));
-            } catch (NumberFormatException e) {}
+    private void mapMission(Mission mission, String key, String value) {
+        switch (key) {
+            case "missionId":
+                mission.setMissionId(value);
+                break;
+            case "date":
+                mission.setDate(value);
+                break;
+            case "location":
+                mission.setLocation(value);
+                break;
+            case "outcome":
+                mission.setOutcome(value);
+                break;
         }
-        return -1;
     }
-    private int parseInt(String value, int defaultValue) {
-        if (value == null) return defaultValue;
-        try {
-            return Integer.parseInt(value.trim());
-        } catch (NumberFormatException e) {
-            return defaultValue;
+
+    private void mapCurse(Curse curse, String key, String value) {
+        if (curse == null) return;
+        switch (key) {
+            case "name":
+                curse.setName(value);
+                break;
+            case "threatLevel":
+                curse.setThreatLevel(value);
+                break;
         }
+    }
+
+    private void mapExtra(Mission mission, String sectionName, String key, String value) {
+        Map<String, Object> extraFields = mission.getExtraFields();
+
+        Map<String, Object> sectionMap = (Map<String, Object>) extraFields.computeIfAbsent(
+            sectionName, k -> new HashMap<String, Object>()
+        );
+
+        List<String> values = (List<String>) sectionMap.computeIfAbsent(
+            key, k -> new ArrayList<String>()
+        );
+        values.add(value);
+    }
+    
+    @Override
+    public boolean supports(File file) {
+        return file.getName().toLowerCase().endsWith(".txt");
     }
 }

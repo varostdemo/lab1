@@ -12,6 +12,7 @@ import java.io.IOException;
  *
  * @author admin
  */
-public abstract class MissionParser {
-    public abstract Mission parse(File file) throws IOException;
+public interface MissionParser {
+    Mission parse(File file) throws IOException;
+    boolean supports(File file);
 }
