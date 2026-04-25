@@ -5,6 +5,7 @@
 package com.mycompany.lab1;
 
 import com.mycompany.lab1.model.*;
+import com.mycompany.lab1.output.*;
 import com.mycompany.lab1.parsers.*;
 import java.util.*;
 import java.io.*;
@@ -15,12 +16,14 @@ import java.io.*;
  */
 
 public class MissionManager {
-    private final Parser parserFactory;
+    private final ParserFactory parserFactory;
     private final Scanner scanner;
+    private Summary currentSummary;
     
     public MissionManager() {
-        this.parserFactory = new Parser();
+        this.parserFactory = ParserFactory.getInstance();
         this.scanner = new Scanner(System.in);
+        this.currentSummary = new BaseSummary();
     }
     
     public void start() {
@@ -28,8 +31,9 @@ public class MissionManager {
         
         while (true) {
             System.out.println("\n1. Анализ одного файла");
-            System.out.println("2. Анализ папки resources");
-            System.out.println("3. Выход");
+            System.out.println("2. Анализ папки");
+            System.out.println("3. Сменить тип отчета (текущий: " + currentSummary.getType() + ")");
+            System.out.println("4. Выход");
             System.out.print("Выберите действие: ");
             
             int choice = Integer.parseInt(scanner.nextLine());
@@ -39,6 +43,8 @@ public class MissionManager {
             } else if (choice == 2) {
                 analyzeResourcesFolder();
             } else if (choice == 3) {
+                changeReportType();
+            } else if (choice == 4) {
                 System.out.println("Выход из программы");
                 break;
             } else {
@@ -47,6 +53,25 @@ public class MissionManager {
         }
         
         scanner.close();
+    }
+    
+    private void changeReportType() {
+        System.out.println("\nВыберите тип отчета:");
+        System.out.println("1. Базовый");
+        System.out.println("2. Развернутый");
+        System.out.print("Ваш выбор: ");
+        
+        int choice = Integer.parseInt(scanner.nextLine());
+        
+        if (choice == 1) {
+            currentSummary = new BaseSummary();
+            System.out.println("Тип отчета: базовый");
+        } else if (choice == 2) {
+            currentSummary = new DetailedSummaryDecorator(new BaseSummary());
+            System.out.println("Тип отчета: развернутый");
+        } else {
+            System.out.println("Неверный выбор");
+        }
     }
     
     private void analyzeSingleFile() {
@@ -63,7 +88,7 @@ public class MissionManager {
         if (parser != null) {
             try {
                 Mission mission = parser.parse(file);
-                printMissionReport(mission);
+                currentSummary.print(mission);
             } catch (IOException e) {
                 System.out.println("Ошибка: " + e.getMessage());
             }
@@ -71,25 +96,18 @@ public class MissionManager {
     }
     
     private void analyzeResourcesFolder() {
-        String[] paths = {"src/main/resources", "resources"};
-        File resourcesFolder = null;
+        System.out.print("Введите путь к папке: ");
+        String folderPath = scanner.nextLine().trim();
+        File resourcesFolder = new File(folderPath);
 
-        for (String path : paths) {
-            File f = new File(path);
-            if (f.exists() && f.isDirectory()) {
-                resourcesFolder = f;
-                break;
-            }
-        }
-
-        if (resourcesFolder == null) {
-            System.out.println("Папка resources не найдена");
+        if (!resourcesFolder.exists() || !resourcesFolder.isDirectory()) {
+            System.out.println("Папка не найдена: " + folderPath);
             return;
         }
 
         File[] files = resourcesFolder.listFiles();
         if (files.length == 0) {
-            System.out.println("Папка resources пуста");
+            System.out.println("Папка пуста");
             return;
         }
     
@@ -98,46 +116,11 @@ public class MissionManager {
             if (parser != null) {
                 try {
                     Mission mission = parser.parse(file);
-                    printMissionReport(mission);
+                    currentSummary.print(mission);
                 } catch (Exception e) {
                     System.out.println("Ошибка в файле " + file.getName() + ": " + e.getMessage());
                 }
             }
         }
-    }
-    
-    private void printMissionReport(Mission mission) {
-        System.out.println("\nОтчет: ");
-        System.out.println("ID: " + mission.getMissionId());
-        System.out.println("Дата: " + mission.getDate());
-        System.out.println("Локация: " + mission.getLocation());
-        System.out.println("Итог: " + mission.getOutcome());
-        System.out.println("Ущерб: " + mission.getDamageCost() + " йен");
-        
-        Curse curse = mission.getCurse();
-        if (curse != null) {
-            System.out.println("\nПроклятие:");
-            System.out.println("  Имя: " + curse.getName());
-            System.out.println("  Уровень угрозы: " + curse.getThreatLevel());
-        }
-        
-        List<Sorcerer> sorcerers = mission.getSorcerers();
-        if (sorcerers != null && !sorcerers.isEmpty()) {
-            System.out.println("\nУчастники:");
-            for (Sorcerer s : sorcerers) {
-                System.out.println("  " + s.getName() + " [" + s.getRank() + "]");
-            }
-        }
-        
-        List<Technique> techniques = mission.getTechniques();
-        if (techniques != null && !techniques.isEmpty()) {
-            System.out.println("\nТехники:");
-            for (Technique t : techniques) {
-                System.out.println("  " + t.getName() + " (" + t.getType() + ")");
-                System.out.println("    Владелец: " + t.getOwner());
-                System.out.println("    Урон: " + t.getDamage());
-            }
-        }
-
     }
 }
