@@ -4,13 +4,10 @@
  */
 package com.mycompany.lab1.output;
 
-import com.mycompany.lab1.model.Mission;
-
 /**
  *
  * @author admin
  */
 public interface Summary {
-    void print(Mission mission);
-    String getType();
+    String getOutput();
 }

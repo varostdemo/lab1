@@ -14,62 +14,71 @@ import com.mycompany.lab1.model.*;
  */
 public class DetailedSummaryDecorator extends SummaryDecorator {
     
+    private final Mission mission;
     private static final ObjectMapper mapper = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
     
-    public DetailedSummaryDecorator(Summary wrapped) {
+    public DetailedSummaryDecorator(Summary wrapped, Mission mission) {
         super(wrapped);
+        this.mission = mission;
     }
     
     @Override
-    public void print(Mission mission) {
-        super.print(mission);
+    public String getOutput() {
+        StringBuilder sb = new StringBuilder();
         
-        if (!mission.getExtraFields().isEmpty()) {
-            mission.getExtraFields().forEach((key, value) -> {
-                try {
-                    String prettyValue = mapper.writeValueAsString(value);
-                    System.out.println(key + ": " + prettyValue);
-                } catch (Exception e) {
-                    System.out.println(key + ": " + value);
-                }
-            });
-        }
+        sb.append(super.getOutput());
         
         if (mission.getDamageCost() > 0) {
-            System.out.println("Ущерб: " + String.format("%,d", mission.getDamageCost()) + " йен");
+            sb.append("Ущерб: ").append(String.format("%,d", mission.getDamageCost())).append(" йен\n");
         }
         
         if (mission.getCurse() != null) {
-            System.out.println("\nПроклятие:");
-            System.out.println("  Имя: " + mission.getCurse().getName());
+            sb.append("\nПроклятие:\n");
+            sb.append("  Имя: ").append(mission.getCurse().getName()).append("\n");
             if (mission.getCurse().getThreatLevel() != null) {
-                System.out.println("  Уровень: " + mission.getCurse().getThreatLevel());
+                sb.append("  Уровень: ").append(mission.getCurse().getThreatLevel()).append("\n");
             }
         }
-
+        
         if (mission.getSorcerers() != null && !mission.getSorcerers().isEmpty()) {
-            System.out.println("\nУчастники:");
+            sb.append("\nУчастники:\n");
             for (Sorcerer s : mission.getSorcerers()) {
-                System.out.println("  " + s.getName() + (s.getRank() != null ? " [" + s.getRank() + "]" : ""));
+                sb.append("  ").append(s.getName());
+                if (s.getRank() != null) {
+                    sb.append(" [").append(s.getRank()).append("]");
+                }
+                sb.append("\n");
             }
         }
         
         if (mission.getTechniques() != null && !mission.getTechniques().isEmpty()) {
-            System.out.println("\nТехники:");
+            sb.append("\nТехники:\n");
             for (Technique t : mission.getTechniques()) {
-                System.out.println("  " + t.getName() + (t.getType() != null ? " (" + t.getType() + ")" : ""));
+                sb.append("  ").append(t.getName());
+                if (t.getType() != null) {
+                    sb.append(" (").append(t.getType()).append(")");
+                }
+                sb.append("\n");
                 if (t.getOwner() != null) {
-                    System.out.println("    Владелец: " + t.getOwner());
+                    sb.append("    Владелец: ").append(t.getOwner()).append("\n");
                 }
                 if (t.getDamage() > 0) {
-                    System.out.println("    Урон: " + String.format("%,d", t.getDamage()));
+                    sb.append("    Урон: ").append(String.format("%,d", t.getDamage())).append("\n");
                 }
             }
         }
-    }
-    
-    @Override
-    public String getType() {
-        return "развернутый";
+        
+        if (!mission.getExtraFields().isEmpty()) {
+            sb.append("\nДОПОЛНИТЕЛЬНЫЕ ДАННЫЕ\n");
+            mission.getExtraFields().forEach((key, value) -> {
+                try {
+                    sb.append(key).append(": ").append(mapper.writeValueAsString(value)).append("\n");
+                } catch (Exception e) {
+                    sb.append(key).append(": ").append(value).append("\n");
+                }
+            });
+        }
+        
+        return sb.toString();
     }
 }
